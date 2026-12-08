@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Registros de serviços</title>
+<meta name="description" content="Registro fotográfico ANTES e DEPOIS dos serviços de campo, com relatório automático no padrão Energisa, até sem internet.">
+<meta name="theme-color" content="#0B4F6C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Registros">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html,body{margin:0;height:100%;background:#0B4F6C}
+  #ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#d6e6ef;font:600 15px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif;text-align:center;padding:24px}
+  #ld img{width:92px;height:92px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  #ld i{width:26px;height:26px;border:3px solid rgba(255,255,255,.25);border-top-color:#F07D1A;border-radius:50%;animation:g .8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  #ld button{margin-top:6px;height:48px;padding:0 22px;border:0;border-radius:12px;background:#F07D1A;color:#fff;font-weight:800;font-size:15px}
+</style>
+</head>
+<body>
+<div id="ld"><img src="icon-192.png" alt=""><span id="msg">Abrindo Registros de serviços…</span><i id="sp"></i></div>
+<script>
+/* Carregador do app: abre na hora com a cópia guardada no aparelho e atualiza em segundo plano.
+   Usa armazenamento próprio (IndexedDB "registros_shell"), separado dos outros apps do mesmo site. */
+const API = 'https://script.google.com/macros/s/AKfycbwz7C_udAmGbrQQegpwUhZ4Kb1vwCV50_zCMMvn7emxRMHIE9HiKlStKBQn-nWVbco6gQ/exec';
+const APP_URL = new URL('./', location.href).href;
+const MARCA = 'id="appjs"';
+const CABECA = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">' +
+  '<link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0B4F6C">' +
+  '<script>window.API_URL=' + JSON.stringify(API) + ';window.APP_URL=' + JSON.stringify(APP_URL) + ';<\/script>';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+
+function db() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('registros_shell', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('s');
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+      setTimeout(() => res(null), 2500);
+    } catch (e) { res(null); }
+  });
+}
+function get(d, k) { return new Promise(res => { if (!d) return res(null); try { const q = d.transaction('s').objectStore('s').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
+function put(d, k, v) { return new Promise(res => { if (!d) return res(); try { const t = d.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = res; t.onerror = res; } catch (e) { res(); } }); }
+
+async function buscarNovo(d) {
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch(API + '?app=1&t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) return null;
+    const t = await r.text();
+    if (t.indexOf(MARCA) < 0) return null;
+    await put(d, 'app', t);
+    try { localStorage.setItem('reg_shell', t); } catch (e) {}
+    return t;
+  } catch (e) { return null; }
+}
+function mostrar(html) {
+  html = html.replace('<head>', '<head>' + CABECA);
+  document.open(); document.write(html); document.close();
+}
+(async () => {
+  const d = await db();
+  let html = await get(d, 'app');
+  if (!html) { try { html = localStorage.getItem('reg_shell'); } catch (e) {} }
+  if (html && html.indexOf(MARCA) >= 0) {
+    if (navigator.onLine) buscarNovo(d);   /* atualiza para a próxima abertura */
+    return mostrar(html);
+  }
+  html = await buscarNovo(d);
+  if (html) return mostrar(html);
+  document.getElementById('sp').remove();
+  document.getElementById('msg').innerHTML = 'Sem internet.<br>No primeiro acesso é preciso estar conectado.<br>Depois o app abre mesmo offline.';
+  const b = document.createElement('button'); b.textContent = 'Tentar de novo'; b.onclick = () => location.reload();
+  document.getElementById('ld').appendChild(b);
+})();
+</script>
+</body>
+</html>

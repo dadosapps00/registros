@@ -1,0 +1,19 @@
+{
+  "name": "Registros de serviços",
+  "short_name": "Registros",
+  "description": "Registro fotográfico ANTES e DEPOIS dos serviços de campo, com relatório automático em PDF.",
+  "id": "/registros/",
+  "start_url": "/registros/",
+  "scope": "/registros/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B4F6C",
+  "theme_color": "#0B4F6C",
+  "lang": "pt-BR",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}
