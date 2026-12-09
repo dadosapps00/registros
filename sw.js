@@ -1,6 +1,6 @@
 /* Guarda os arquivos do app no aparelho para abrir rápido e sem internet.
    Só mexe nos caches com prefixo "registros-" (não interfere nos outros apps do site). */
-const CACHE = 'registros-shell-v1';
+const CACHE = 'registros-shell-v2';
 const SHELL = ['./', './index.html', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
